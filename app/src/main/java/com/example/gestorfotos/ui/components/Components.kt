@@ -28,11 +28,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.gestorfotos.repository.UiPhoto
 import com.example.gestorfotos.ui.theme.Amber
 import com.example.gestorfotos.ui.theme.Teal
+
+/*
+ * 03 Esquinas concéntricas de la tarjeta de foto: la marca de selección (círculo de 24 dp)
+ * y la estrella (22 dp) van en la esquina de arriba a la derecha. Para que la curva de la
+ * tarjeta y la del círculo queden a la misma distancia que los lados rectos, el centro del
+ * círculo cae en el centro de la curva: radio de la tarjeta = radio del círculo + relleno.
+ */
+private val TamanoMarca: Dp = 24.dp
+private val TamanoEstrella: Dp = 22.dp
+private val RellenoMarca: Dp = 4.dp
+/** Radio de la tarjeta de foto: 12 (marca) + 4 (relleno) = 16 dp. Antes 10 dp con relleno 6. */
+val RadioFoto: Dp = radioExterior(TamanoMarca / 2, RellenoMarca)
+/** Relleno de la estrella para que también sea concéntrica: 16 − 11 = 5 dp. */
+private val RellenoEstrella: Dp = RadioFoto - TamanoEstrella / 2
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -83,9 +98,9 @@ fun PhotoCard(
     Box(
         modifier = Modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(RadioFoto))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-            .border(2.dp, borderColor, RoundedCornerShape(10.dp))
+            .border(2.dp, borderColor, RoundedCornerShape(RadioFoto))
             .combinedClickable(onClick = onTap, onLongClick = onLongPress)
     ) {
         AsyncImage(
@@ -101,13 +116,13 @@ fun PhotoCard(
             visible = selectMode,
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(RellenoMarca)
         ) {
             SkeuoIcon(
                 icon = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                 contentDescription = null,
                 style = if (isSelected) SkeuoStyle.EMERALD else SkeuoStyle.CHROME,
-                size = 24.dp,
+                size = TamanoMarca,
                 selected = isSelected
             )
         }
@@ -116,9 +131,9 @@ fun PhotoCard(
             visible = !selectMode && photo.isFavorite,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(RellenoEstrella)
         ) {
-            SkeuoIcon(Icons.Filled.Star, contentDescription = "Favorita", style = SkeuoStyle.BRASS, size = 22.dp)
+            SkeuoIcon(Icons.Filled.Star, contentDescription = "Favorita", style = SkeuoStyle.BRASS, size = TamanoEstrella)
         }
     }
 }
