@@ -2,6 +2,7 @@ package com.example.gestorfotos.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -15,7 +16,9 @@ import com.example.gestorfotos.ui.GalleryViewModel
 import com.example.gestorfotos.ui.components.PhotoGrid
 import com.example.gestorfotos.ui.components.SkeuoIcon
 import com.example.gestorfotos.ui.components.SkeuoStyle
+import com.example.gestorfotos.ui.components.bordeDesvanecido
 import com.example.gestorfotos.ui.components.radioExterior
+import com.example.gestorfotos.ui.components.tabular
 
 /*
  * 03 Esquinas concéntricas del buscador: la lupa es un círculo de 26 dp (radio 13) dentro de un
@@ -67,7 +70,13 @@ fun SearchScreen(vm: GalleryViewModel, onOpenDetail: (Long) -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 39 Desvanecer el borde: las etiquetas rápidas se desvanecen del lado donde hay más.
+            val tagsState = rememberLazyListState()
+            LazyRow(
+                state = tagsState,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.bordeDesvanecido(tagsState.canScrollBackward, tagsState.canScrollForward)
+            ) {
                 items(QUICK_TAGS) { tag ->
                     AssistChip(onClick = { query = tag }, label = { Text(tag) })
                 }
@@ -82,7 +91,7 @@ fun SearchScreen(vm: GalleryViewModel, onOpenDetail: (Long) -> Unit) {
             } else {
                 Text(
                     "${results.size} resultado${if (results.size != 1) "s" else ""}",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelSmall.tabular, // 04
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )

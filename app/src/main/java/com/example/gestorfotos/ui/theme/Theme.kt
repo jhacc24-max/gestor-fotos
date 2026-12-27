@@ -9,8 +9,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 
@@ -38,8 +40,11 @@ private val DarkScheme = darkColorScheme(
     outline = Color(0xFF2C2C30)
 )
 
+// 37 Titular equilibrado: los títulos (y los de los diálogos, que usan headlineSmall) reparten
+// sus líneas parejas en vez de dejar una palabra sola abajo. Misma fuente y tamaño.
+@OptIn(ExperimentalTextApi::class)
 val AppTypography = Typography(
-    headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp),
+    headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 22.sp, lineBreak = LineBreak.Heading),
     titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp),
     bodyMedium = TextStyle(fontWeight = FontWeight.Normal, fontSize = 14.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.Medium, fontSize = 11.sp)
