@@ -2,6 +2,7 @@ package com.example.gestorfotos.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -14,6 +15,18 @@ import com.example.gestorfotos.ui.GalleryViewModel
 import com.example.gestorfotos.ui.components.PhotoGrid
 import com.example.gestorfotos.ui.components.SkeuoIcon
 import com.example.gestorfotos.ui.components.SkeuoStyle
+import com.example.gestorfotos.ui.components.radioExterior
+
+/*
+ * 03 Esquinas concéntricas del buscador: la lupa es un círculo de 26 dp (radio 13) dentro de un
+ * campo de 56 dp de alto, a 15 dp del borde de arriba y de abajo. Antes el campo tenía esquinas
+ * de 4 dp y la lupa quedaba a 11 dp del lado y 15 dp de arriba. Ahora la lupa queda a 15 dp
+ * de todos los lados y el campo es una píldora de radio 13 + 15 = 28 dp: la curva del campo
+ * y la de la lupa comparten centro.
+ */
+private val TamanoLupa = 26.dp
+private val RellenoLupa = 15.dp
+private val RadioBuscador = radioExterior(TamanoLupa / 2, RellenoLupa)
 
 private val QUICK_TAGS = listOf(
     "playa", "familia", "comida", "cumpleanos", "viaje", "mascota", "atardecer", "fiesta"
@@ -41,9 +54,16 @@ fun SearchScreen(vm: GalleryViewModel, onOpenDetail: (Long) -> Unit) {
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                leadingIcon = { SkeuoIcon(Icons.Filled.Search, null, SkeuoStyle.BRASS, size = 26.dp) },
+                leadingIcon = {
+                    // El hueco del ícono mide al menos 48 dp y centra su contenido: con 15 + 26 + 9 = 50 dp
+                    // la lupa queda a 15 dp del borde izquierdo, igual que arriba y abajo.
+                    Box(Modifier.padding(start = RellenoLupa, end = 9.dp)) {
+                        SkeuoIcon(Icons.Filled.Search, null, SkeuoStyle.BRASS, size = TamanoLupa)
+                    }
+                },
                 placeholder = { Text("Busca por lo que aparece o dice la foto…") },
                 singleLine = true,
+                shape = RoundedCornerShape(RadioBuscador),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(10.dp))

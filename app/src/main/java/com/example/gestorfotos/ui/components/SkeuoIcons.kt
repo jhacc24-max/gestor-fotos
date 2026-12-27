@@ -90,6 +90,9 @@ fun SkeuoIcon(
     }
 }
 
+/** Radio de la placa cuadrada (12 dp). Lo usan las tarjetas que la llevan dentro para calcular su radio concéntrico. */
+val RadioPlaca: Dp = 12.dp
+
 /** Placa skeuomórfica cuadrada (para íconos grandes tipo álbum/carpeta, look de cuero repujado). */
 @Composable
 fun SkeuoPlate(
@@ -102,30 +105,46 @@ fun SkeuoPlate(
     Box(
         modifier = Modifier
             .size(size)
-            .shadow(elevation = 4.dp, shape = RoundedCornerShape(12.dp), clip = false)
-            .clip(RoundedCornerShape(12.dp))
+            .shadow(elevation = 4.dp, shape = RoundedCornerShape(RadioPlaca), clip = false)
+            .clip(RoundedCornerShape(RadioPlaca))
             .background(Brush.linearGradient(listOf(p.top, p.bottom)))
-            .border(0.8.dp, p.rim, RoundedCornerShape(12.dp)),
+            .border(0.8.dp, p.rim, RoundedCornerShape(RadioPlaca)),
         contentAlignment = Alignment.Center
     ) {
-        SpecularHighlight(size, corner = true)
+        SpecularHighlight(size, plateRadius = RadioPlaca)
         Icon(icon, contentDescription = contentDescription, tint = p.glyph, modifier = Modifier.size(size * 0.55f))
     }
 }
 
+/**
+ * Brillo especular. En los círculos es una píldora centrada arriba.
+ * En la placa cuadrada (03 esquinas concéntricas) el brillo va pegado arriba con el mismo
+ * relleno por arriba y por los lados, y sus esquinas de arriba = radio de la placa − relleno.
+ */
 @Composable
-private fun BoxScope.SpecularHighlight(size: Dp, corner: Boolean = false) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth(0.66f)
-            .fillMaxHeight(0.34f)
-            .align(Alignment.TopCenter)
-            .padding(top = size * 0.09f)
-            .clip(if (corner) RoundedCornerShape(50) else RoundedCornerShape(50))
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0f))
-                )
-            )
-    )
+private fun BoxScope.SpecularHighlight(size: Dp, plateRadius: Dp? = null) {
+    val gradient = Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.42f), Color.White.copy(alpha = 0f)))
+    if (plateRadius == null) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.66f)
+                .fillMaxHeight(0.34f)
+                .align(Alignment.TopCenter)
+                .padding(top = size * 0.09f)
+                .clip(RoundedCornerShape(50))
+                .background(gradient)
+        )
+    } else {
+        val relleno = size * 0.09f
+        val esquina = radioInterior(plateRadius, relleno)
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = relleno, start = relleno, end = relleno)
+                .fillMaxWidth()
+                .fillMaxHeight(0.34f)
+                .clip(RoundedCornerShape(esquina))
+                .background(gradient)
+        )
+    }
 }
