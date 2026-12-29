@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.draw.rotate
@@ -28,11 +29,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.gestorfotos.repository.UiPhoto
 import com.example.gestorfotos.ui.theme.Amber
 import com.example.gestorfotos.ui.theme.Teal
+
+/*
+ * 03 Esquinas concéntricas de la tarjeta de foto: la marca de selección (círculo de 24 dp)
+ * y la estrella (22 dp) van en la esquina de arriba a la derecha. Para que la curva de la
+ * tarjeta y la del círculo queden a la misma distancia que los lados rectos, el centro del
+ * círculo cae en el centro de la curva: radio de la tarjeta = radio del círculo + relleno.
+ */
+private val TamanoMarca: Dp = 24.dp
+private val TamanoEstrella: Dp = 22.dp
+private val RellenoMarca: Dp = 4.dp
+/** Radio de la tarjeta de foto: 12 (marca) + 4 (relleno) = 16 dp. Antes 10 dp con relleno 6. */
+val RadioFoto: Dp = radioExterior(TamanoMarca / 2, RellenoMarca)
+/** Relleno de la estrella para que también sea concéntrica: 16 − 11 = 5 dp. */
+private val RellenoEstrella: Dp = RadioFoto - TamanoEstrella / 2
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -62,7 +80,9 @@ fun PhotoGrid(
                 selectMode = selectMode,
                 isSelected = photo.id in selected,
                 onTap = { onTap(photo) },
-                onLongPress = { onLongPress(photo) }
+                onLongPress = { onLongPress(photo) },
+                // 20 Colapso al eliminar: al mover o quitar una foto, las demás se acomodan deslizando.
+                modifier = Modifier.animateItemPlacement()
             )
         }
     }
@@ -75,21 +95,26 @@ fun PhotoCard(
     selectMode: Boolean,
     isSelected: Boolean,
     onTap: () -> Unit,
-    onLongPress: () -> Unit
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val borderColor by animateColorAsState(
         if (isSelected) Teal else Color.Transparent, label = "border"
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(RadioFoto))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
-            .border(2.dp, borderColor, RoundedCornerShape(10.dp))
+            .border(2.dp, borderColor, RoundedCornerShape(RadioFoto))
             .combinedClickable(onClick = onTap, onLongClick = onLongPress)
     ) {
+        // 35 De borroso a nítido: la foto entra con un fundido en vez de aparecer de golpe.
         AsyncImage(
-            model = photo.displayUri,
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(photo.displayUri)
+                .crossfade(Movimiento.BASE)
+                .build(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -101,13 +126,13 @@ fun PhotoCard(
             visible = selectMode,
             enter = fadeIn() + scaleIn(),
             exit = fadeOut() + scaleOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(RellenoMarca)
         ) {
             SkeuoIcon(
                 icon = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
                 contentDescription = null,
                 style = if (isSelected) SkeuoStyle.EMERALD else SkeuoStyle.CHROME,
-                size = 24.dp,
+                size = TamanoMarca,
                 selected = isSelected
             )
         }
@@ -116,9 +141,9 @@ fun PhotoCard(
             visible = !selectMode && photo.isFavorite,
             enter = fadeIn(),
             exit = fadeOut(),
-            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+            modifier = Modifier.align(Alignment.TopEnd).padding(RellenoEstrella)
         ) {
-            SkeuoIcon(Icons.Filled.Star, contentDescription = "Favorita", style = SkeuoStyle.BRASS, size = 22.dp)
+            SkeuoIcon(Icons.Filled.Star, contentDescription = "Favorita", style = SkeuoStyle.BRASS, size = TamanoEstrella)
         }
     }
 }
@@ -161,12 +186,17 @@ fun SelectionBar(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("$count seleccionada${if (count > 1) "s" else ""}", style = MaterialTheme.typography.titleMedium)
+                    // 04 Números tabulares: el contador no se mueve al pasar de 9 a 10.
+                    Text("$count seleccionada${if (count > 1) "s" else ""}", style = MaterialTheme.typography.titleMedium.tabular)
                     TextButton(onClick = onCancel) { Text("Cancelar") }
                 }
                 Spacer(Modifier.height(8.dp))
+                // 39 Desvanecer el borde: si hay más álbumes a un lado, ese borde se desvanece.
+                val scrollChips = rememberScrollState()
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
+                    Modifier
+                        .bordeDesvanecido(inicio = scrollChips.canScrollBackward, fin = scrollChips.canScrollForward)
+                        .horizontalScroll(scrollChips),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     albumNames.forEach { (id, name) ->
@@ -176,14 +206,22 @@ fun SelectionBar(
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onFavorite, modifier = Modifier.weight(1f)) {
+                    // 26 Botón que se hunde al pulsar.
+                    val favInteraction = remember { MutableInteractionSource() }
+                    val trashInteraction = remember { MutableInteractionSource() }
+                    OutlinedButton(
+                        onClick = onFavorite,
+                        modifier = Modifier.weight(1f).seHunde(favInteraction),
+                        interactionSource = favInteraction
+                    ) {
                         SkeuoIcon(Icons.Filled.Star, null, SkeuoStyle.BRASS, size = 22.dp)
                         Spacer(Modifier.width(6.dp))
                         Text("Favorito")
                     }
                     Button(
                         onClick = onTrash,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).seHunde(trashInteraction),
+                        interactionSource = trashInteraction,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
                         SkeuoIcon(Icons.Filled.DeleteOutline, null, SkeuoStyle.RUBY, size = 22.dp)

@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -26,9 +27,11 @@ import com.example.gestorfotos.ui.components.PhotoCard
 import com.example.gestorfotos.ui.components.SkeuoIconButton
 import com.example.gestorfotos.ui.components.SkeuoPlate
 import com.example.gestorfotos.ui.components.SkeuoStyle
+import com.example.gestorfotos.ui.components.fondoDeDialogo
+import com.example.gestorfotos.ui.components.tabular
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun TrashScreen(vm: GalleryViewModel, onBack: () -> Unit) {
     val trashed by vm.trashed.collectAsState()
@@ -75,6 +78,8 @@ fun TrashScreen(vm: GalleryViewModel, onBack: () -> Unit) {
     }
 
     Scaffold(
+        // 10 Preparar el foco con "¿Vaciar la papelera?".
+        modifier = Modifier.fondoDeDialogo(confirmEmpty),
         topBar = {
             TopAppBar(
                 title = { Text("Papelera", fontWeight = FontWeight.Bold) },
@@ -106,7 +111,7 @@ fun TrashScreen(vm: GalleryViewModel, onBack: () -> Unit) {
                         Icon(Icons.Filled.WarningAmber, null, tint = MaterialTheme.colorScheme.error)
                         Spacer(Modifier.width(8.dp))
                         Column {
-                            Text("${needingConsent.size} foto(s) necesitan tu confirmación para borrarse", style = MaterialTheme.typography.labelSmall)
+                            Text("${needingConsent.size} foto(s) necesitan tu confirmación para borrarse", style = MaterialTheme.typography.labelSmall.tabular) // 04
                             TextButton(onClick = {
                                 needingConsent.firstOrNull()?.let { meta ->
                                     scope.launch {
@@ -134,7 +139,8 @@ fun TrashScreen(vm: GalleryViewModel, onBack: () -> Unit) {
                     modifier = Modifier.height(420.dp)
                 ) {
                     items(trashed, key = { it.id }) { photo ->
-                        Column {
+                        // 20 al restaurar una foto, las demás se acomodan deslizando.
+                        Column(Modifier.animateItemPlacement()) {
                             PhotoCard(photo = photo, selectMode = false, isSelected = false, onTap = {}, onLongPress = {})
                             TextButton(onClick = { vm.restoreFromTrash(listOf(photo.id)) }) { Text("Restaurar") }
                         }
@@ -159,7 +165,7 @@ fun TrashScreen(vm: GalleryViewModel, onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun CleanupScreen(vm: GalleryViewModel, onBack: () -> Unit) {
     val allPhotos by vm.photos.collectAsState()
@@ -230,7 +236,10 @@ fun CleanupScreen(vm: GalleryViewModel, onBack: () -> Unit) {
                     items(blurry, key = { it.mediaStoreId }) { meta ->
                         val photo = allPhotos.find { it.id == meta.mediaStoreId }
                         if (photo != null) {
-                            PhotoCard(photo = photo, selectMode = false, isSelected = false, onTap = {}, onLongPress = {})
+                            PhotoCard(
+                                photo = photo, selectMode = false, isSelected = false, onTap = {}, onLongPress = {},
+                                modifier = Modifier.animateItemPlacement() // 20
+                            )
                         }
                     }
                 }

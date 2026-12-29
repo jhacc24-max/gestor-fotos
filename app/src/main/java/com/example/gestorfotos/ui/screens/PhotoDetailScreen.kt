@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -22,6 +23,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.example.gestorfotos.ui.components.Movimiento
+import com.example.gestorfotos.ui.components.bordeDesvanecido
+import com.example.gestorfotos.ui.components.fondoDeDialogo
+import com.example.gestorfotos.ui.components.pulso
 import com.example.gestorfotos.ui.GalleryViewModel
 import com.example.gestorfotos.ui.components.SkeuoIconButton
 import com.example.gestorfotos.ui.components.SkeuoStyle
@@ -89,17 +95,23 @@ fun PhotoDetailScreen(vm: GalleryViewModel, photoId: Long, onClose: () -> Unit) 
     }
 
     Scaffold(
+        // 10 Preparar el foco con "¿Mover a la papelera?" y "Compartir".
+        modifier = Modifier.fondoDeDialogo(confirmDelete || showShareSheet),
         topBar = {
             TopAppBar(
                 title = { Text("") },
                 navigationIcon = { SkeuoIconButton(Icons.Filled.Close, "Cerrar", SkeuoStyle.CHROME, 36.dp, onClose) },
                 actions = {
-                    SkeuoIconButton(
-                        icon = if (photo.isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-                        contentDescription = "Favorita",
-                        style = if (photo.isFavorite) SkeuoStyle.BRASS else SkeuoStyle.CHROME,
-                        size = 36.dp
-                    ) { vm.toggleFavorite(photo.id, photo.isFavorite) }
+                    // 08 la estrella cambia con desenfoque (lo hace SkeuoIconButton) y
+                    // 06 pulsa una vez al marcarla como favorita.
+                    Box(Modifier.pulso(photo.isFavorite)) {
+                        SkeuoIconButton(
+                            icon = if (photo.isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
+                            contentDescription = "Favorita",
+                            style = if (photo.isFavorite) SkeuoStyle.BRASS else SkeuoStyle.CHROME,
+                            size = 36.dp
+                        ) { vm.toggleFavorite(photo.id, photo.isFavorite) }
+                    }
                     Spacer(Modifier.width(8.dp))
                 }
             )
@@ -115,8 +127,14 @@ fun PhotoDetailScreen(vm: GalleryViewModel, photoId: Long, onClose: () -> Unit) 
                     .clip(RoundedCornerShape(16.dp)),
                 contentAlignment = Alignment.Center
             ) {
+                // 35 De borroso a nítido: mientras carga la foto grande se ve la miniatura de la
+                // cuadrícula (ya en memoria) y luego pasa a la nítida con un fundido.
                 AsyncImage(
-                    model = photo.displayUri,
+                    model = ImageRequest.Builder(context)
+                        .data(photo.displayUri)
+                        .placeholderMemoryCacheKey(photo.displayUri.toString())
+                        .crossfade(Movimiento.AMPLIA)
+                        .build(),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize().rotate(photo.rotationDegrees.toFloat())
@@ -132,10 +150,17 @@ fun PhotoDetailScreen(vm: GalleryViewModel, photoId: Long, onClose: () -> Unit) 
                 DetailAction(Icons.Filled.DeleteOutline, "Eliminar", SkeuoStyle.RUBY) { confirmDelete = true }
             }
 
-            Spacer(Modifier.height(20.dp))
+            // 40 Agrupar con espacio: cada etiqueta pegada a lo suyo (4 dp) y 22 dp entre grupos.
+            Spacer(Modifier.height(22.dp))
             Text("Mover a", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Spacer(Modifier.height(4.dp))
+            // 39 Desvanecer el borde cuando hay más álbumes a un lado.
+            val albumsRowState = rememberLazyListState()
+            LazyRow(
+                state = albumsRowState,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.bordeDesvanecido(albumsRowState.canScrollBackward, albumsRowState.canScrollForward)
+            ) {
                 items(albums) { album ->
                     FilterChip(
                         selected = photo.albumId == album.id,
@@ -145,9 +170,9 @@ fun PhotoDetailScreen(vm: GalleryViewModel, photoId: Long, onClose: () -> Unit) 
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(22.dp))
             Text("Etiquetas", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 photo.tags.forEach { tag ->
                     InputChip(
@@ -183,7 +208,7 @@ fun PhotoDetailScreen(vm: GalleryViewModel, photoId: Long, onClose: () -> Unit) 
             }
 
             if (photo.ocrText.isNotBlank()) {
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(22.dp))
                 Text("Texto detectado en la imagen", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(4.dp))
                 Text(photo.ocrText, style = MaterialTheme.typography.bodyMedium)

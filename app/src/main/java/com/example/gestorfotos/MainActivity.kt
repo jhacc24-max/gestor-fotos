@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gestorfotos.data.MediaStoreObserver
 import com.example.gestorfotos.ui.GalleryViewModel
+import com.example.gestorfotos.ui.components.seHunde
 import com.example.gestorfotos.ui.navigation.GestorFotosNavHost
 import com.example.gestorfotos.ui.theme.GestorFotosTheme
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -83,6 +85,10 @@ private fun PermissionRequest(onRequest: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(20.dp))
-        Button(onClick = onRequest) { Text("Conceder acceso") }
+        // 26 Botón que se hunde al pulsar.
+        val interaction = remember { MutableInteractionSource() }
+        Button(onClick = onRequest, modifier = Modifier.seHunde(interaction), interactionSource = interaction) {
+            Text("Conceder acceso")
+        }
     }
 }
