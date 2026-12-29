@@ -23,11 +23,21 @@ import androidx.compose.ui.unit.dp
 import com.example.gestorfotos.data.Album
 import com.example.gestorfotos.ui.GalleryViewModel
 import com.example.gestorfotos.ui.components.PhotoGrid
+import com.example.gestorfotos.ui.components.RadioPlaca
+import com.example.gestorfotos.ui.components.radioExterior
 import com.example.gestorfotos.ui.components.SelectionBar
 import com.example.gestorfotos.ui.components.SkeuoIconButton
 import com.example.gestorfotos.ui.components.SkeuoPlate
 import com.example.gestorfotos.ui.components.SkeuoStyle
 import com.example.gestorfotos.ui.theme.SurfaceRaised
+
+/*
+ * 03 Esquinas concéntricas de la tarjeta de álbum: la placa de cuero (radio 12) va pegada a la
+ * esquina con un relleno de 14. Antes la tarjeta tenía radio 14 (el interior debía ser 0, no 12).
+ * Ahora radio de la tarjeta = 12 + 14 = 26 dp, y la curva de la placa sigue a la de la tarjeta.
+ */
+private val RellenoTarjetaAlbum = 14.dp
+private val RadioTarjetaAlbum = radioExterior(RadioPlaca, RellenoTarjetaAlbum)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,9 +61,9 @@ fun AlbumsScreen(vm: GalleryViewModel, onOpenAlbum: (Long) -> Unit) {
                 Card(
                     onClick = { onOpenAlbum(album.id) },
                     colors = CardDefaults.cardColors(containerColor = SurfaceRaised),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(RadioTarjetaAlbum)
                 ) {
-                    Column(Modifier.padding(14.dp)) {
+                    Column(Modifier.padding(RellenoTarjetaAlbum)) {
                         SkeuoPlate(Icons.Outlined.Folder, null, SkeuoStyle.LEATHER, 40.dp)
                         Spacer(Modifier.height(14.dp))
                         Text(album.name, fontWeight = FontWeight.SemiBold)
@@ -65,10 +75,10 @@ fun AlbumsScreen(vm: GalleryViewModel, onOpenAlbum: (Long) -> Unit) {
                 Card(
                     onClick = { showNewAlbumDialog = true },
                     colors = CardDefaults.cardColors(containerColor = SurfaceRaised.copy(alpha = 0.4f)),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(RadioTarjetaAlbum)
                 ) {
                     Column(
-                        Modifier.padding(14.dp).fillMaxWidth().height(96.dp),
+                        Modifier.padding(RellenoTarjetaAlbum).fillMaxWidth().height(96.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
